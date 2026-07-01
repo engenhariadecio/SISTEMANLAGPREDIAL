@@ -3,7 +3,7 @@ import io
 import base64
 import csv
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash, jsonify, Response)
@@ -18,6 +18,8 @@ app = Flask(__name__)
 # Sem segredos fracos no código. Se a variável não existir no ambiente,
 # usa um valor aleatório (que ninguém conhece), em vez de um padrão público.
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+# Mantém o login por 7 dias (evita deslogar ao fechar o navegador).
+app.permanent_session_lifetime = timedelta(days=7)
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 
 APP_USUARIO = os.environ.get('APP_USUARIO', 'admin')
@@ -156,6 +158,7 @@ def login():
         u = query('SELECT * FROM usuarios WHERE usuario=%s AND ativo=TRUE',
                   (usuario,), fetchone=True)
         if u and check_password_hash(u['senha_hash'], senha):
+            session.permanent = True
             session['usuario']  = u['usuario']
             session['nome']     = u['nome']
             session['is_admin'] = bool(u['is_admin'])
